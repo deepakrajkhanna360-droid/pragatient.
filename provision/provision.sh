@@ -56,11 +56,12 @@ cp /tmp/codesrc/"Code v3.1.0"/application/config/database.php /tmp/app/applicati
 # env-aware database template (Bootstrap only copies it when .env is absent)
 cp /tmp/app/vendor/jaysparmar/codeigniter3/src/Templates/config/database.php /tmp/app/application/config/database.php
 
-echo "== 7.5 Apply storefront layer (customer web built in-repo) =="
+echo "== 7. Apply storefront layer (customer web built in-repo) =="
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cp -a "$REPO_DIR/storefront/controllers/"*.php /tmp/app/application/controllers/
 cp -a "$REPO_DIR/storefront/views/front-end/modern/template.php" /tmp/app/application/views/front-end/modern/template.php
 cp -a "$REPO_DIR/storefront/views/front-end/modern/pages/." /tmp/app/application/views/front-end/modern/pages/
+cp -a "$REPO_DIR/storefront/router.php" /tmp/app/router.php
 
 echo "== 7.6 DB compatibility fixes (MySQL non-strict defaults Dolt enforces) =="
 cd /tmp/doltdata/eshop_vendor
@@ -90,5 +91,10 @@ echo "== 9. License + password seeds =="
 HASH=$(/tmp/php -r "echo password_hash('Pragati@123', PASSWORD_DEFAULT);")
 /tmp/rt/tools-dolt sql -q "insert into settings (variable, value) values ('doctor_brown', '{\"purchase_code\":\"local-demo\",\"username\":\"local\",\"email\":\"local@demo.local\",\"time_check\":\"local\",\"code_bravo\":\"local\",\"code_adam\":\"local\",\"dr_firestone\":\"local\"}'), ('web_doctor_brown', '{\"purchase_code\":\"local-demo\",\"username\":\"local\",\"email\":\"local@demo.local\",\"time_check\":\"local\",\"code_bravo\":\"local\",\"code_adam\":\"local\",\"dr_firestone\":\"local\"}')"
 /tmp/rt/tools-dolt sql -q "update users set password='$HASH' where id in (1,2)"
+
+echo "== 8.5 Seed demo catalog (categories/products/sliders/promos/users) =="
+python3 "$REPO_DIR/provision/seed_demo.py" --app-dir /tmp/app --dolt /tmp/rt/tools-dolt --db-dir /tmp/doltdata/eshop_vendor --php /tmp/php
+/tmp/rt/tools-dolt sql -q "update users set password='$HASH' where id in (1,2)"
+/tmp/rt/tools-dolt sql -q "update sections set categories='1,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24', style='style_1' where id=1" || true
 
 echo "== DONE. Run provision/start.sh to boot =="

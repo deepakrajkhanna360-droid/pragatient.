@@ -18,9 +18,26 @@ owner (`eshop.Multi.Vendor.PHP.-.admin.v3.1.0.-.Full.Code.zip`, SHA-256 verified
 
 ## Credentials (demo seeds)
 
-- Admin: `admin@gmail.com` / `Pragati@123`
-- Seller: `seller@gmail.com` / `Pragati@123`
-- Database: root @ 127.0.0.1:3306 (Dolt, MySQL wire protocol), db `eshop_vendor`
+| Role | Login | Password |
+| --- | --- | --- |
+| Admin panel (`/admin`) | `admin@gmail.com` (or `9876543210`) | `Pragati@123` |
+| Seller panel (`/seller`) | `seller@gmail.com` (or `222222222`) | `Pragati@123` |
+| Customer (`/login`) | `demo@pragati.in` (or `9812345678`) | `Pragati@123` |
+| Delivery boy (`/delivery-boy`) | `delivery@pragati.in` (or `9876543211`) | `Pragati@123` |
+| Database (Dolt, MySQL wire) | root @ 127.0.0.1:3306, db `eshop_vendor` | (empty) |
+
+Promo codes: `FIRST10` (10% max ₹100, min order ₹499) · `WELCOME50` (flat ₹50 off ₹499+).
+
+## Demo catalog
+
+`provision/seed_demo.py` seeds 15 categories, 16 products with variants & discounts, 4 hero
+slider banners, 2 promo codes, a demo customer + an approved delivery-boy (generated SVG media
+in `uploads/media/2026-demo/`). Re-run anytime; idempotent.
+
+## Mixed-content fix behind https previews
+
+`storefront/router.php` honors `X-Forwarded-Proto` so `APP_URL`/`base_url()` emit https links —
+without it browsers block CSS/JS/AJAX on the https preview (reported as "CSS and JSON not working").
 
 ## Runtime (no apt / no PHP in this sandbox — built via GitHub courier)
 

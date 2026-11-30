@@ -82,6 +82,9 @@ jobs:
           mkdir -p /tmp/doltx && tar -xzf dolt.tgz -C /tmp/doltx
           find /tmp/doltx -name dolt -type f -exec cp {} runtime/tools/dolt \;
           chmod +x runtime/tools/dolt
+          du -h runtime/tools/dolt
+          gzip -9 -f runtime/tools/dolt
+          ls -la runtime/tools/
           echo "== summary =="
           echo "deb count: $(ls pkgs/*.deb 2>/dev/null | wc -l)"
           du -sh pkgs runtime/tools || true
@@ -100,14 +103,14 @@ jobs:
           echo "checkout exit: $?" >> co.log
           git add diag.txt 2>>co.log || true
           git commit -m "courier diag" 2>>co.log || true
-          git push origin courier/runtime 2>>co.log || true
+          git push --force origin courier/runtime 2>>co.log || true
           echo "phase1 push exit: $?" >> co.log
           PHASE1=$(git ls-remote --heads origin courier/runtime 2>/dev/null | wc -l)
           echo "phase1 branch on remote: $PHASE1" >> co.log
           if [ "$PHASE1" != "0" ]; then
             git add -A 2>>co.log || true
             git commit -m "courier payload" 2>>co.log || true
-            git push origin courier/runtime 2>>co.log || true
+            git push --force origin courier/runtime 2>>co.log || true
             echo "phase2 push exit: $?" >> co.log
             git ls-remote --heads origin courier/runtime >> co.log 2>&1
           fi

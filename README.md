@@ -101,6 +101,16 @@ would come with the full "web front-end" package:
 If the official front-end package is provided later, drop it into `application/` and remove
 `storefront/controllers/*` from provision step 7.5 to switch.
 
+## Going public
+
+- **Right now**: the live preview (port 8000 panel in Arena) is already a public URL —
+  anyone with the link can browse the store, panels and APIs while this session runs.
+- **GitHub**: `github.com/deepakrajkhanna360-droid/pragatient.` is public (storefront layer,
+  provision scripts, deploy kit).
+- **Permanently**: follow `deploy/DEPLOY_GUIDE.md` — import `deploy/db/eshop_vendor-demo.sql`
+  (72 tables + demo data) onto any PHP 8.1+ host, overlay the `storefront/` layer, point your
+  domain. ~15 minutes to a public site on your own domain.
+
 ## Mobile apps
 
 The real WRTeam apps (customer / seller / delivery-boy) connect to:

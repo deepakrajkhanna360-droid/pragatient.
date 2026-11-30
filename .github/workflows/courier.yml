@@ -14,7 +14,8 @@ jobs:
         id: guard
         run: |
           git fetch origin courier/runtime --depth 1 2>/dev/null || true
-          if git ls-tree -r origin/courier/runtime --name-only 2>/dev/null | grep -q "pkgs/php8.2-cli"; then
+          BR_FILES=$(git ls-tree -r origin/courier/runtime --name-only 2>/dev/null || true)
+          if echo "$BR_FILES" | grep -q "pkgs/php8.2-cli" && echo "$BR_FILES" | grep -q "runtime/tools/code.zip"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Resolve and download bookworm debs + dolt
@@ -84,6 +85,13 @@ jobs:
           chmod +x runtime/tools/dolt
           du -h runtime/tools/dolt
           gzip -9 -f runtime/tools/dolt
+          echo "== app code zip =="
+          curl -sL https://github.com/deepakrajkhanna360-droid/food.webapp/releases/download/R%23169/eshop.Multi.Vendor.PHP.-.admin.v3.1.0.-.Full.Code.zip -o full.zip
+          ls -la full.zip
+          unzip -o full.zip -d /tmp/fullcode >/dev/null 2>&1 || python3 -c "import zipfile;zipfile.ZipFile('full.zip').extractall('/tmp/fullcode')"
+          CODEZIP=$(find /tmp/fullcode -maxdepth 2 -name "Code v3.1.0.zip" | head -1)
+          echo "inner code zip: $CODEZIP"
+          cp "$CODEZIP" runtime/tools/code.zip
           ls -la runtime/tools/
           echo "== summary =="
           echo "deb count: $(ls pkgs/*.deb 2>/dev/null | wc -l)"

@@ -37,13 +37,19 @@ jobs:
           echo "imported $(mysql -h127.0.0.1 -uroot -proot -N -e 'SELECT COUNT(*) FROM eshop_vendor.products') products"
       - name: Deploy app code
         run: |
-          curl -sL -o /tmp/branch.tgz https://codeload.github.com/deepakrajkhanna360-droid/pragatient./tar.gz/refs/heads/courier/runtime
-          ls -la /tmp/branch.tgz
-          rm -rf /tmp/branchx && mkdir -p /tmp/branchx
-          tar -xzf /tmp/branch.tgz -C /tmp/branchx
-          CZ=$(find /tmp/branchx -path "*runtime/tools/code.zip" | head -1)
-          echo "code zip: $CZ"
-          unzip -q "$CZ" -d /tmp/codesrc
+          curl -sfL -H "Authorization: token ${{ github.token }}" -H "Accept: application/vnd.github.raw" \
+            "https://api.github.com/repos/deepakrajkhanna360-droid/pragatient./contents/runtime/tools/code.zip?ref=courier/runtime" -o /tmp/code.zip \
+            || echo "::warning::contents API failed, trying release fallback"
+          if [ ! -s /tmp/code.zip ]; then
+            curl -sL -o /tmp/full.zip https://github.com/deepakrajkhanna360-droid/food.webapp/releases/download/R%23169/eshop.Multi.Vendor.PHP.-.admin.v3.1.0.-.Full.Code.zip
+            python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/full.zip'); [print(n) for n in z.namelist()]; z.extractall('/tmp/fullx')"
+            INNER=$(find /tmp/fullx -name "Code v3.1.0.zip" | head -1)
+            cp "$INNER" /tmp/code.zip
+            rm -rf /tmp/full.zip /tmp/fullx
+          fi
+          ls -la /tmp/code.zip
+          rm -rf /tmp/codesrc && mkdir -p /tmp/codesrc
+          python3 -c "import zipfile; zipfile.ZipFile('/tmp/code.zip').extractall('/tmp/codesrc')"
           mv "/tmp/codesrc/Code v3.1.0" /tmp/app
           cd /tmp/app && mv install _install_disabled
           printf 'APP_NAME="Pragati Fashion Hub"\nCI_ENV="production"\n\nhostname="127.0.0.1"\nusername="root"\npassword="root"\ndatabase="eshop_vendor"\ndbdriver="mysqli"\n' > /tmp/app/.env

@@ -37,9 +37,13 @@ jobs:
           echo "imported $(mysql -h127.0.0.1 -uroot -proot -N -e 'SELECT COUNT(*) FROM eshop_vendor.products') products"
       - name: Deploy app code
         run: |
-          git fetch origin courier/runtime --depth 1
-          git show origin/courier/runtime:runtime/tools/code.zip > /tmp/code.zip
-          mkdir -p /tmp/codesrc && unzip -q /tmp/code.zip -d /tmp/codesrc
+          curl -sL -o /tmp/branch.tgz https://codeload.github.com/deepakrajkhanna360-droid/pragatient./tar.gz/refs/heads/courier/runtime
+          ls -la /tmp/branch.tgz
+          rm -rf /tmp/branchx && mkdir -p /tmp/branchx
+          tar -xzf /tmp/branch.tgz -C /tmp/branchx
+          CZ=$(find /tmp/branchx -path "*runtime/tools/code.zip" | head -1)
+          echo "code zip: $CZ"
+          unzip -q "$CZ" -d /tmp/codesrc
           mv "/tmp/codesrc/Code v3.1.0" /tmp/app
           cd /tmp/app && mv install _install_disabled
           printf 'APP_NAME="Pragati Fashion Hub"\nCI_ENV="production"\n\nhostname="127.0.0.1"\nusername="root"\npassword="root"\ndatabase="eshop_vendor"\ndbdriver="mysqli"\n' > /tmp/app/.env

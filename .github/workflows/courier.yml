@@ -13,7 +13,8 @@ jobs:
       - name: Guard
         id: guard
         run: |
-          if git ls-remote --heads origin courier/runtime | grep -q "courier/runtime"; then
+          git fetch origin courier/runtime --depth 1 2>/dev/null || true
+          if git ls-tree -r origin/courier/runtime --name-only 2>/dev/null | grep -q "pkgs/php8.2-cli"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Resolve and download bookworm debs + dolt

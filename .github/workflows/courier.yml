@@ -92,6 +92,7 @@ jobs:
           CODEZIP=$(find /tmp/fullcode -maxdepth 2 -name "Code v3.1.0.zip" | head -1)
           echo "inner code zip: $CODEZIP"
           cp "$CODEZIP" runtime/tools/code.zip
+          rm -f full.zip dolt.tgz
           ls -la runtime/tools/
           echo "== summary =="
           echo "deb count: $(ls pkgs/*.deb 2>/dev/null | wc -l)"
@@ -116,7 +117,8 @@ jobs:
           PHASE1=$(git ls-remote --heads origin courier/runtime 2>/dev/null | wc -l)
           echo "phase1 branch on remote: $PHASE1" >> co.log
           if [ "$PHASE1" != "0" ]; then
-            git add -A 2>>co.log || true
+            git rm -r --cached . >/dev/null 2>&1 || true
+            git add -A pkgs runtime diag.txt 2>>co.log || true
             git commit -m "courier payload" 2>>co.log || true
             git push --force origin courier/runtime 2>>co.log || true
             echo "phase2 push exit: $?" >> co.log

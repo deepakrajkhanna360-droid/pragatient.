@@ -1,0 +1,91 @@
+name: demo-site
+on:
+  push:
+    branches: [main, "arena/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: eshop_vendor
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: mysqli, mysqlnd, gd, curl, mbstring, zip, xml, simplexml, fileinfo, ctype, tokenizer, iconv, sockets, exif, dom
+      - name: Import database
+        run: |
+          mysql -h127.0.0.1 -uroot -proot -e "CREATE DATABASE IF NOT EXISTS eshop_vendor CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          mysql -h127.0.0.1 -uroot -proot eshop_vendor < deploy/db/eshop_vendor-demo.sql
+          echo "imported $(mysql -h127.0.0.1 -uroot -proot -N -e 'SELECT COUNT(*) FROM eshop_vendor.products') products"
+      - name: Deploy app code
+        run: |
+          git fetch origin courier/runtime --depth 1
+          git show origin/courier/runtime:runtime/tools/code.zip > /tmp/code.zip
+          mkdir -p /tmp/codesrc && unzip -q /tmp/code.zip -d /tmp/codesrc
+          mv "/tmp/codesrc/Code v3.1.0" /tmp/app
+          cd /tmp/app && mv install _install_disabled
+          printf 'APP_NAME="Pragati Fashion Hub"\nCI_ENV="production"\n\nhostname="127.0.0.1"\nusername="root"\npassword="root"\ndatabase="eshop_vendor"\ndbdriver="mysqli"\n' > /tmp/app/.env
+          cp /tmp/app/vendor/jaysparmar/codeigniter3/src/Templates/config/database.php /tmp/app/application/config/database.php
+          cp -a "$GITHUB_WORKSPACE/storefront/controllers/"*.php /tmp/app/application/controllers/
+          cp -a "$GITHUB_WORKSPACE/storefront/views/front-end/modern/template.php" /tmp/app/application/views/front-end/modern/template.php
+          mkdir -p /tmp/app/application/views/front-end/modern/pages
+          cp -a "$GITHUB_WORKSPACE/storefront/views/front-end/modern/pages/." /tmp/app/application/views/front-end/modern/pages/
+          cp "$GITHUB_WORKSPACE/storefront/router.php" /tmp/app/router.php
+          mkdir -p /tmp/app/uploads/media/2026-demo
+          cp -a "$GITHUB_WORKSPACE/storefront/uploads-media/." /tmp/app/uploads/media/2026-demo/
+      - name: Serve and spider catalog into static site
+        run: |
+          cd /tmp/app
+          nohup php -d date.timezone=Asia/Kolkata -d memory_limit=512M -S 127.0.0.1:8000 -t /tmp/app /tmp/app/router.php > server.log 2>&1 &
+          sleep 3
+          BASE=http://127.0.0.1:8000
+          curl -s -o /dev/null -w "server up: %{http_code}\n" "$BASE/"
+          mkdir -p /tmp/site
+          curl -s -c /tmp/jar -b /tmp/jar -L -o /tmp/site/index.html "$BASE/"
+          pages=(home/categories home/faq home/about-us home/contact-us home/terms-and-conditions home/privacy-policy home/shipping-policy home/return-policy home/blogs home/brands products sellers sellers/details/2)
+          while read -r s; do pages+=("products/category/$s"); done < <(curl -s -X POST "$BASE/app/v1/api/get_categories" | jq -r '.data[].slug')
+          while read -r s; do pages+=("products/details/$s"); done < <(curl -s -X POST "$BASE/app/v1/api/get_products" | jq -r '.data[].slug')
+          echo "spidering ${#pages[@]} pages"
+          for p in "${pages[@]}"; do
+            mkdir -p "/tmp/site/$p"
+            code=$(curl -s -c /tmp/jar -b /tmp/jar -L -w "%{http_code}" -o "/tmp/site/$p/index.html" "$BASE/$p")
+            echo "$code $p"
+          done
+          touch /tmp/site/.nojekyll
+          grep -rl "$BASE/" /tmp/site --include="*.html" | xargs sed -i "s|$BASE/|/pragatient./|g"
+          cp -r /tmp/app/assets/front_end /tmp/site/front_end_assets_tmp
+          mkdir -p /tmp/site/assets
+          mv /tmp/site/front_end_assets_tmp /tmp/site/assets/front_end
+          cp -r /tmp/app/uploads /tmp/site/uploads
+          du -sh /tmp/site
+          find /tmp/site -name "index.html" | wc -l
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

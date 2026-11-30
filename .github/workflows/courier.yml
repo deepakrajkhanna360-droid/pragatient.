@@ -1,0 +1,39 @@
+name: courier
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guard - skip if chunks already delivered
+        run: |
+          if git ls-remote --heads origin courier/chunks | grep -q "courier/chunks"; then
+            echo "Chunks branch already exists - nothing to do."
+            exit 0
+          fi
+      - name: Download release asset and split
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/dl chunks
+          gh release download "R#169" --repo deepakrajkhanna360-droid/food.webapp --dir /tmp/dl --clobber
+          ls -la /tmp/dl
+          ZIP=$(ls /tmp/dl/*.zip | head -1)
+          echo "zip=$ZIP" >> "$GITHUB_ENV"
+          split -b 60m -d "$ZIP" chunks/eshop.part.
+          sha256sum "$ZIP" | awk '{print $1}' > chunks/SHA256SUMS.txt
+          ls -la chunks
+      - name: Commit chunks to courier/chunks
+        run: |
+          git config user.name "courier-bot"
+          git config user.email "courier-bot@users.noreply.github.com"
+          git checkout -b courier/chunks
+          git add chunks
+          git commit -m "courier: deliver eshop release asset chunks"
+          git push origin courier/chunks
+          echo "courier/chunks pushed"

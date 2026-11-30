@@ -51,7 +51,7 @@ rm -rf /tmp/app /tmp/codesrc
 python3 -c "import zipfile; zipfile.ZipFile('/tmp/eshop-code.zip').extractall('/tmp/codesrc')"
 cp -a "/tmp/codesrc/Code v3.1.0" /tmp/app
 cd /tmp/app && mv install _install_disabled
-printf 'APP_NAME="Pragati Fashion Hub"\nCI_ENV="development"\n\nhostname="127.0.0.1"\nusername="root"\npassword=""\ndatabase="eshop_vendor"\ndbdriver="mysqli"\n' > .env
+printf 'APP_NAME="Pragati Fashion Hub"\nCI_ENV="production"\n\nhostname="127.0.0.1"\nusername="root"\npassword=""\ndatabase="eshop_vendor"\ndbdriver="mysqli"\n' > .env
 cp /tmp/codesrc/"Code v3.1.0"/application/config/database.php /tmp/app/application/config/database.php 2>/dev/null || true
 # env-aware database template (Bootstrap only copies it when .env is absent)
 cp /tmp/app/vendor/jaysparmar/codeigniter3/src/Templates/config/database.php /tmp/app/application/config/database.php

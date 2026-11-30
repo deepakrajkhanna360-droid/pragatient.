@@ -5,35 +5,48 @@ on:
 permissions:
   contents: write
 jobs:
-  split:
+  runtime:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Guard - skip if chunks already delivered
+      - name: Guard - skip if runtime already delivered
+        id: guard
         run: |
-          if git ls-remote --heads origin courier/chunks | grep -q "courier/chunks"; then
-            echo "Chunks branch already exists - nothing to do."
-            exit 0
+          if git ls-remote --heads origin courier/runtime | grep -q "courier/runtime"; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Download release asset and split
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Fetch PHP/MariaDB debs (Debian bookworm) and Dolt
+        if: steps.guard.outputs.skip != 'true'
         run: |
-          mkdir -p /tmp/dl chunks
-          gh release download "R#169" --repo deepakrajkhanna360-droid/food.webapp --dir /tmp/dl --clobber
-          ls -la /tmp/dl
-          ZIP=$(ls /tmp/dl/*.zip | head -1)
-          echo "zip=$ZIP" >> "$GITHUB_ENV"
-          split -b 60m -d "$ZIP" chunks/eshop.part.
-          sha256sum "$ZIP" | awk '{print $1}' > chunks/SHA256SUMS.txt
-          ls -la chunks
-      - name: Commit chunks to courier/chunks
+          set -e
+          sudo apt-get install -y debian-archive-keyring
+          mkdir -p pkgs runtime/tools lists-bw/partial
+          cat > bookworm.list <<'EOS'
+          deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://deb.debian.org/debian bookworm main
+          EOS
+          APTOPT="-o Dir::Etc::sourcelist=$PWD/bookworm.list -o Dir::Etc::sourceparts=/dev/null -o Dir::State::Lists=$PWD/lists-bw -o Dir::State::status=/dev/null"
+          sudo apt-get $APTOPT update
+          sudo apt-get $APTOPT -y --download-only --no-install-recommends install \
+            php8.2-cli php8.2-common php8.2-opcache php8.2-readline php8.2-mysql php8.2-mbstring \
+            php8.2-gd php8.2-curl php8.2-xml php8.2-zip \
+            mariadb-server mariadb-client
+          cp /var/cache/apt/archives/*.deb pkgs/ || true
+          ls pkgs | head -50
+          echo "deb count: $(ls pkgs/*.deb | wc -l)"
+          curl -sL https://github.com/dolthub/dolt/releases/download/v2.7.7/dolt-linux-amd64.tar.gz -o dolt.tgz
+          tar -tzf dolt.tgz | head -5
+          mkdir -p /tmp/doltx && tar -xzf dolt.tgz -C /tmp/doltx
+          find /tmp/doltx -name dolt -type f -exec cp {} runtime/tools/dolt \;
+          chmod +x runtime/tools/dolt
+          du -sh pkgs runtime/tools
+      - name: Commit runtime to courier/runtime
+        if: steps.guard.outputs.skip != 'true'
         run: |
           git config user.name "courier-bot"
           git config user.email "courier-bot@users.noreply.github.com"
-          git checkout -b courier/chunks
-          git add chunks
-          git commit -m "courier: deliver eshop release asset chunks"
-          git push origin courier/chunks
-          echo "courier/chunks pushed"
+          git checkout -b courier/runtime
+          git add pkgs runtime/tools
+          git commit -m "courier: deliver php+mariadb debs and dolt binary"
+          git push origin courier/runtime
+          echo "courier/runtime pushed"

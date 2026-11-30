@@ -89,13 +89,28 @@ jobs:
           tail -20 diag.txt
           if [ "$RESULT" = "FAIL" ]; then exit 1; fi
           touch runtime/COMPLETE
-      - name: Commit runtime (even on failure, for diagnostics)
+      - name: Deliver (diag first, then payload, with annotation diagnostics)
         if: always()
         run: |
+          set +e
           git config user.name "courier-bot"
           git config user.email "courier-bot@users.noreply.github.com"
-          git checkout -B courier/runtime
-          git add -A pkgs runtime diag.txt 2>/dev/null || git add -A
-          git commit -m "courier: php+mariadb debs + dolt (diag included)" || true
-          git push origin courier/runtime
-          echo "courier/runtime pushed"
+          git checkout -B courier/runtime 2>co.log || true
+          echo "checkout exit: $?" >> co.log
+          git add diag.txt 2>>co.log || true
+          git commit -m "courier diag" 2>>co.log || true
+          git push origin courier/runtime 2>>co.log || true
+          echo "phase1 push exit: $?" >> co.log
+          PHASE1=$(git ls-remote --heads origin courier/runtime 2>/dev/null | wc -l)
+          echo "phase1 branch on remote: $PHASE1" >> co.log
+          if [ "$PHASE1" != "0" ]; then
+            git add -A 2>>co.log || true
+            git commit -m "courier payload" 2>>co.log || true
+            git push origin courier/runtime 2>>co.log || true
+            echo "phase2 push exit: $?" >> co.log
+            git ls-remote --heads origin courier/runtime >> co.log 2>&1
+          fi
+          echo "== diag.txt ==" >> co.log
+          tail -6 diag.txt >> co.log 2>/dev/null || true
+          ANN=$(tail -c 850 co.log | tr '\n' ' ' | tr -d '"' | tr -d '\r')
+          echo "::error::COURIER: $ANN"

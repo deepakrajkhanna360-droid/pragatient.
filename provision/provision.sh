@@ -56,6 +56,26 @@ cp /tmp/codesrc/"Code v3.1.0"/application/config/database.php /tmp/app/applicati
 # env-aware database template (Bootstrap only copies it when .env is absent)
 cp /tmp/app/vendor/jaysparmar/codeigniter3/src/Templates/config/database.php /tmp/app/application/config/database.php
 
+echo "== 7.5 Apply storefront layer (customer web built in-repo) =="
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cp -a "$REPO_DIR/storefront/controllers/"*.php /tmp/app/application/controllers/
+cp -a "$REPO_DIR/storefront/views/front-end/modern/template.php" /tmp/app/application/views/front-end/modern/template.php
+cp -a "$REPO_DIR/storefront/views/front-end/modern/pages/." /tmp/app/application/views/front-end/modern/pages/
+
+echo "== 7.6 DB compatibility fixes (MySQL non-strict defaults Dolt enforces) =="
+cd /tmp/doltdata/eshop_vendor
+/tmp/rt/tools-dolt sql -q "ALTER TABLE orders MODIFY status varchar(50) NOT NULL DEFAULT ''" 2>/dev/null || true
+/tmp/rt/tools-dolt sql -q "ALTER TABLE order_items MODIFY status varchar(1024) NOT NULL DEFAULT ''" 2>/dev/null || true
+/tmp/rt/tools-dolt sql -q "ALTER TABLE system_notification MODIFY message text NOT NULL" 2>/dev/null || true
+/tmp/rt/tools-dolt sql -r csv -q "select column_name, column_type from information_schema.columns where table_name='users' and is_nullable='NO' and column_default is null and column_key <> 'PRI' and extra not like '%auto_inc%'" 2>/dev/null | tail -n +2 | while IFS=, read N T; do
+  [ -z "$N" ] && continue
+  case "$T" in
+    *int*|bigint*|decimal*) /tmp/rt/tools-dolt sql -q "ALTER TABLE users MODIFY \`$N\` $T NOT NULL DEFAULT 0" 2>/dev/null || true ;;
+    *date*|timestamp|datetime) /tmp/rt/tools-dolt sql -q "ALTER TABLE users MODIFY \`$N\` $T NULL" 2>/dev/null || true ;;
+    *) /tmp/rt/tools-dolt sql -q "ALTER TABLE users MODIFY \`$N\` $T NOT NULL DEFAULT ''" 2>/dev/null || true ;;
+  esac
+done
+
 echo "== 8. Database =="
 export HOME=/tmp
 /tmp/rt/tools-dolt config --global --add user.name "pragati" || true

@@ -14,7 +14,7 @@ owner (`eshop.Multi.Vendor.PHP.-.admin.v3.1.0.-.Full.Code.zip`, SHA-256 verified
 | Admin panel (`/admin`) | ✅ live | login renders, admin account seeded |
 | Seller panel (`/seller`) | ✅ live | login renders, seller account seeded |
 | Delivery-boy panel (`/delivery-boy`) | ✅ live | login renders |
-| Customer storefront (modern theme) | ⚠️ rebuilt | see "Missing vendor files" below |
+| Customer storefront (modern theme) | ✅ full | built in-repo, end-to-end verified (see below) |
 
 ## Credentials (demo seeds)
 
@@ -47,16 +47,42 @@ The sandbox has no PHP, no MySQL, and apt is firewalled. The `courier` GitHub Ac
   (`views/front-end/modern/`) was rebuilt: template shell, hero slider, category circles,
   product sections, categories/brands/FAQ/about/contact/policy pages, 404 + fallbacks.
 
+## Storefront (fully functional, built in-repo)
+
+The vendor's customer-web package is not in the zip, so a complete storefront was **built and
+wired to the same models/helpers/DB the apps use** — `storefront/` in this repo (7 controllers,
+31 views, applied automatically by `provision/provision.sh`):
+
+- **Products**: listing with search/sort/price filter, category pages, product details with
+  image gallery, variant price/discount/rating, seller link (`/products/*`)
+- **Cart**: add/update/remove via the real `Cart_model`, requires login like the original (`/cart`)
+- **Checkout**: address selection, delivery date/time + note, COD / bank transfer, promo code
+  validation, calls `Order_model::place_order` (stock validation, order + order_items +
+  transactions + notifications all real) (`/cart/checkout`)
+- **Login/Register**: ion_auth based (mobile or email identity), verified working (`/login`)
+- **My Account**: profile, orders list + order details, addresses CRUD w/ default, favorites,
+  wallet, transactions, notifications (`/my-account/*`)
+- **Sellers**: store list + store pages with their products (`/sellers`)
+- End-to-end verified: register → login → add to cart → checkout → COD order placed → cart
+  cleared → order visible in My Orders and in the seller/admin APIs.
+
+### Dolt vs MySQL strictness (fixes baked into provision.sh)
+
+Dolt enforces defaults MySQL non-strict would silently truncate; provision adds `DEFAULT ''/0`
+to `orders.status`, `order_items.status`, `system_notification.message` (→ TEXT) and all
+no-default `users` columns so vendor code paths run unchanged.
+
 ## Missing vendor files (from the "admin" bundle)
 
 The provided zip contains the admin-side code. These customer-web pieces are **not** in it and
 would come with the full "web front-end" package:
 
-- Controllers: `Products.php`, `Cart.php`, `My_account.php`, `Sellers.php`, `Payment.php`, `Blogs.php`
-- Views: `application/views/front-end/modern/**` (template + page partials)
+- Vendor controllers: `Products.php`, `Cart.php`, `My_account.php`, `Sellers.php`, `Payment.php`,
+  `Blogs.php`, `Login.php` — **replaced by the in-repo storefront equivalents above**
+- Views: `application/views/front-end/modern/**` — **rebuilt in-repo** (template + 31 pages)
 
-Routes for these fall back to friendly placeholders. When the full front-end package is
-available, drop it into `application/` and it takes over immediately.
+If the official front-end package is provided later, drop it into `application/` and remove
+`storefront/controllers/*` from provision step 7.5 to switch.
 
 ## Mobile apps
 

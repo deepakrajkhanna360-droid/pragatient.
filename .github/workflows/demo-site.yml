@@ -121,6 +121,9 @@ jobs:
           cp -r /tmp/app/uploads /tmp/site/uploads
           du -sh /tmp/site
           find /tmp/site -name "index.html" | wc -l
+          { echo "# media mirror report (size bytes | sha256-8 | path)"; cd /tmp/app
+            find uploads/media/2026 uploads/media/categories uploads/media/banners uploads/seller assets/front_end/modern/img/pragati -type f -exec sha256sum {} \; | while read h p; do echo "$(stat -c%s "$p") ${h:0:8} ${p#assets/}"; done | sort -k3; } > /tmp/site/media-report.txt
+          cat /tmp/site/media-report.txt | head -8
       - uses: actions/upload-pages-artifact@v3
         with:
           path: /tmp/site

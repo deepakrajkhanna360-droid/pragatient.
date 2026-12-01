@@ -128,7 +128,15 @@ jobs:
           find /tmp/site -name "index.html" | wc -l
           { echo "# media mirror report (size bytes | sha256-8 | path)"; cd /tmp/app
             find uploads/media/2026 uploads/media/categories uploads/media/banners uploads/seller assets/front_end/modern/img/pragati -type f -exec sha256sum {} \; | while read h p; do echo "$(stat -c%s "$p") ${h:0:8} ${p#assets/}"; done | sort -k3; } > /tmp/site/media-report.txt
-          cat /tmp/site/media-report.txt | head -8
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+          { echo "--- probes (http_code size) ---"
+            for u in "https://pragatienterprisesnet.com/uploads/media/2026/01-bridal-chuda.jpg" "https://pragatienterprisesnet.com/media/image?path=uploads%2Fmedia%2F2026%2F01-bridal-chuda.jpg&width=800&quality=85" "https://web.archive.org/web/2026id_/https://pragatienterprisesnet.com/uploads/media/2026/01-bridal-chuda.jpg"; do
+              echo "$u -> $(curl -sL -A "$UA" -e https://pragatienterprisesnet.com/ -o /dev/null -w "%{http_code} %{size_download}" --max-time 45 "$u" || echo curl-fail)"
+            done
+            echo "--- wayback cdx ---"
+            curl -s --max-time 45 "http://web.archive.org/cdx/search/cdx?url=pragatienterprisesnet.com/uploads/media/*&output=text&limit=8" | head -8
+          } >> /tmp/site/media-report.txt
+          cat /tmp/site/media-report.txt | head -14
       - uses: actions/upload-pages-artifact@v3
         with:
           path: /tmp/site

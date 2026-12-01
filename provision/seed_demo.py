@@ -283,6 +283,8 @@ def main():
     stmts.append("INSERT INTO users_groups (user_id, group_id) SELECT id, 2 FROM users WHERE email='demo@pragati.in'")
     stmts.append("INSERT INTO users_groups (user_id, group_id) SELECT id, 3 FROM users WHERE email='delivery@pragati.in'")
     stmts.append("UPDATE settings SET value = REPLACE(value, 'eShop - Multipurpose Ecommerce Store', 'Pragati Fashion Hub') WHERE variable IN ('web_settings','system_settings')")
+    stmts.append("UPDATE settings SET value = REPLACE(value, 'eShop - ecommerce', 'Pragati Fashion Hub') WHERE variable IN ('web_settings','system_settings')")
+    stmts.append("UPDATE settings SET value = JSON_SET(value, '$.app_name', 'Pragati Fashion Hub') WHERE variable = 'system_settings' AND JSON_VALID(value)")
     stmts.append("UPDATE settings SET value = REPLACE(value, 'eshop@gmail.com', 'support@pragatienterprisesnet.com') WHERE variable = 'web_settings'")
     stmts.append("UPDATE settings SET value = JSON_SET(value, '$.logo', 'assets/front_end/modern/img/pragati/logo-lg.png') WHERE variable = 'web_settings' AND JSON_VALID(value)")
 

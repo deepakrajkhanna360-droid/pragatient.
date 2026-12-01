@@ -102,6 +102,14 @@ class Products extends CI_Controller
         if (empty($product)) { show_404(); }
         $this->data['product'] = $product;
         $this->data['ratings'] = [];
+        $rel = fetch_product($user_id, null, null, [$product['category_id']], 8, 0);
+        $related = array();
+        if (!empty($rel['product'])) {
+            foreach ($rel['product'] as $rp) {
+                if ($rp['id'] != $product['id']) { $related[] = $rp; }
+            }
+        }
+        $this->data['related'] = $related;
         $this->render('product-details', $product['name']);
     }
 }

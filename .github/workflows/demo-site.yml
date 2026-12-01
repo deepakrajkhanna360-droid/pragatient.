@@ -59,8 +59,41 @@ jobs:
           mkdir -p /tmp/app/application/views/front-end/modern/pages
           cp -a "$GITHUB_WORKSPACE/storefront/views/front-end/modern/pages/." /tmp/app/application/views/front-end/modern/pages/
           cp "$GITHUB_WORKSPACE/storefront/router.php" /tmp/app/router.php
-          mkdir -p /tmp/app/uploads/media/2026-demo
-          cp -a "$GITHUB_WORKSPACE/storefront/uploads-media/." /tmp/app/uploads/media/2026-demo/
+          # offline fallback images (real photos are mirrored in the next step)
+          FB="$GITHUB_WORKSPACE/storefront/uploads-media"
+          mkdir -p /tmp/app/uploads/media/2026 /tmp/app/uploads/media/categories /tmp/app/uploads/media/banners /tmp/app/uploads/seller /tmp/app/assets/front_end/modern/img/pragati
+          cp -a "$FB/2026/." /tmp/app/uploads/media/2026/
+          cp -a "$FB/categories/." /tmp/app/uploads/media/categories/
+          cp -a "$FB/banners/." /tmp/app/uploads/media/banners/
+          cp -a "$FB/seller/." /tmp/app/uploads/seller/
+          cp -a "$FB/pragati-img/." /tmp/app/assets/front_end/modern/img/pragati/
+      - name: Mirror reference media (real photos)
+        run: |
+          REF="https://pragatienterprisesnet.com/uploads"
+          FB="$GITHUB_WORKSPACE/storefront/uploads-media"
+          U=/tmp/app/uploads/media
+          grab(){ # $1 remote url, $2 local path, $3 fallback path
+            curl -sfL --max-time 60 "$1" -o "$2" && [ "$(stat -c%s "$2" 2>/dev/null || echo 0)" -gt 2000 ] && { echo "ok  ${2#/tmp/app/}"; return 0; }
+            cp "$3" "$2" 2>/dev/null && echo "FALLBACK ${2#/tmp/app/}" || echo "::warning::no image for ${2#/tmp/app/}"
+          }
+          for f in 01-bridal-chuda.jpg 02-ad-bangles-latkan.jpg 03-gold-necklace-set.jpg 04-party-clutch.jpg 05-matte-lipgloss-set.jpg 06-matte-lipcolor.jpg 07-whisper-choice-xl.jpg; do
+            grab "$REF/2026/$f" "$U/2026/$f" "$FB/2026/$f"
+          done
+          grab "$REF/2026/vivo-t4x-5g1.png" "$U/2026/vivo-t4x-5g1.png" "$FB/2026/vivo-t4x-5g1.png"
+          grab "$REF/2026/11.jpg" "$U/2026/11.jpg" "$FB/2026/11.jpg"
+          for s in women-ethnic women-western lingerie-and-nightwear men kids-and-toys home-and-kitchen beauty-and-health jewellery-and-accessories bags-and-footwear electronics sports-and-fitness car-and-motorbike stationery-and-office pet-supplies grocery; do
+            grab "$REF/categories/$s.png" "$U/categories/$s.png" "$FB/categories/$s.png"
+          done
+          for f in hero-01-women-ethnic.jpg hero-02-men.jpg hero-03-home.jpg hero-04-beauty-jewellery.jpg hero-05-sell.jpg; do
+            grab "$REF/banners/$f" "$U/banners/$f" "$FB/banners/$f"
+          done
+          grab "https://pragatienterprisesnet.com/uploads/seller/logo_-_pragati_-_512.png" /tmp/app/uploads/seller/logo_-_pragati_-_512.png "$FB/seller/logo_-_pragati_-_512.png"
+          grab "https://pragatienterprisesnet.com/uploads/seller/images.png" /tmp/app/uploads/seller/images.png "$FB/seller/images.png"
+          A=/tmp/app/assets/front_end/modern/img/pragati
+          grab "https://pragatienterprisesnet.com/assets/front_end/modern/img/pragati/logo-lg.png" "$A/logo-lg.png" "$FB/pragati-img/logo-lg.png"
+          grab "https://pragatienterprisesnet.com/assets/front_end/modern/img/pragati/google-play-badge.png" "$A/google-play-badge.png" "$FB/pragati-img/google-play-badge.png"
+          grab "https://pragatienterprisesnet.com/assets/front_end/modern/img/pragati/app-store-badge.svg" "$A/app-store-badge.svg" "$FB/pragati-img/app-store-badge.svg"
+          ls -la "$U/2026" "$U/banners" | head -20
       - name: Serve and spider catalog into static site
         run: |
           cd /tmp/app
@@ -71,6 +104,7 @@ jobs:
           mkdir -p /tmp/site
           curl -s -c /tmp/jar -b /tmp/jar -L -o /tmp/site/index.html "$BASE/"
           pages=(home/categories home/faq home/about-us home/contact-us home/terms-and-conditions home/privacy-policy home/shipping-policy home/return-policy home/blogs home/brands products sellers sellers/details/2)
+          while read -r s; do [ -n "$s" ] && pages+=("sellers/details/$s"); done < <(curl -s -X POST "$BASE/app/v1/api/get_sellers" | jq -r '(.data // [])[] | (.user_id // .id // empty)' 2>/dev/null)
           while read -r s; do pages+=("products/category/$s"); done < <(curl -s -X POST "$BASE/app/v1/api/get_categories" | jq -r '.data[].slug')
           while read -r s; do pages+=("products/details/$s"); done < <(curl -s -X POST "$BASE/app/v1/api/get_products" | jq -r '.data[].slug')
           echo "spidering ${#pages[@]} pages"

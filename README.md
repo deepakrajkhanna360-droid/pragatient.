@@ -30,9 +30,15 @@ Promo codes: `FIRST10` (10% max ₹100, min order ₹499) · `WELCOME50` (flat �
 
 ## Demo catalog
 
-`provision/seed_demo.py` seeds 15 categories, 16 products with variants & discounts, 4 hero
-slider banners, 2 promo codes, a demo customer + an approved delivery-boy (generated SVG media
-in `uploads/media/2026-demo/`). Re-run anytime; idempotent.
+`provision/seed_demo.py` mirrors the live reference store (pragatienterprisesnet.com) exactly:
+the same 15 categories, 8 products (names, slugs, prices, tags, warranty/return policies),
+2 sellers ("Pragati enterprises" + "Radhika Beauty Parlour and cosmetics"), 5 hero slider
+banners, 2 promo codes, home sections ("New Arrivals", "Products For You") and a demo
+customer + an approved delivery-boy. Re-run anytime; idempotent.
+
+Real product photography is mirrored from the reference site at Pages build time
+(`.github/workflows/demo-site.yml` → "Mirror reference media"). Offline raster fallbacks
+live in `storefront/uploads-media/` (`provision/gen_placeholders.py` regenerates them).
 
 ## Mixed-content fix behind https previews
 

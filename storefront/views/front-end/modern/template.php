@@ -38,6 +38,18 @@ $main_page = isset($main_page) ? $main_page : 'home';
         .pfh-footer a{color:#adb5bd;text-decoration:none;}
         .pfh-footer a:hover{color:#fff;}
         .pfh-page{background:#fff;border-radius:12px;padding:2rem;box-shadow:0 2px 10px rgba(0,0,0,.05);}
+        .pfh-usp{background:#fff7f9;border:1px solid #ffe3ec;border-radius:10px;font-weight:600;color:#ad1457;font-size:.9rem;}
+        .pfh-usp i{margin-right:.35rem;}
+        .pfh-seeall{font-weight:600;color:#e91e63;text-decoration:none;font-size:.95rem;}
+        .pfh-seeall:hover{color:#880e4f;}
+        .pfh-chips{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;}
+        .pfh-chip{display:inline-block;background:#f8f9fa;border:1px solid #e9ecef;border-radius:20px;padding:.25rem .85rem;font-size:.85rem;color:#333;text-decoration:none;}
+        .pfh-chip:hover{background:#fce4ec;border-color:#f8bbd0;color:#880e4f;}
+        .pfh-store-badge{height:52px;width:auto;}
+        .pfh-seller-box{background:#fafafa;border:1px solid #eee;border-radius:10px;padding:.9rem 1rem;}
+        .pfh-seller-logo{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#fff;border:1px solid #eee;}
+        .pfh-details-table th{width:38%;color:#555;font-weight:600;}
+        .pfh-tags{display:flex;flex-wrap:wrap;gap:.5rem;}
     </style>
 </head>
 <body>
